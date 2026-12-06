@@ -2,6 +2,9 @@ import React from 'react';
 import '@fontsource/cairo/arabic-500.css';
 import '@fontsource/cairo/arabic-800.css';
 import '@fontsource/cairo/latin-800.css';
+import '@fontsource/cairo/latin-500.css';
+import '@fontsource/el-messiri/latin-700.css';
+import '@fontsource/playfair-display/latin-500-italic.css';
 import '@fontsource/el-messiri/arabic-700.css';
 import {
   AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, spring,
@@ -58,7 +61,7 @@ const Caption: React.FC<{small?: string; big: string; accent?: string; icon?: 'c
           display: 'flex', alignItems: 'center', gap: 18,
           fontFamily: AR, fontWeight: 800, fontSize: 78, lineHeight: 1.25, color: '#fff', background: accent,
           padding: '10px 40px 18px', borderRadius: 26, transform: `scale(${0.6 + 0.4 * b})`, opacity: b,
-          boxShadow: '0 14px 40px rgba(0,0,0,.28)', textAlign: 'center', maxWidth: 960,
+          boxShadow: '0 14px 40px rgba(0,0,0,.28)', textAlign: 'center', maxWidth: 1010,
         }}>
           {icon === 'check' && <CheckIcon size={64} />}
           {icon === 'cross' && <CrossIcon size={64} />}
@@ -97,7 +100,7 @@ const ThreeMistakes: React.FC = () => {
           })}
         </div>
         <div style={{fontFamily: AR, fontWeight: 500, fontSize: 46, color: C.ink, background: C.paper, padding: '6px 28px',
-          borderRadius: 999, opacity: pop(f, fps, 22)}}>ردّي بالك منهم كي تكوني حضّارة</div>
+          borderRadius: 999, opacity: pop(f, fps, 22)}}>ردّي بالك منهم كان إنتي حضّارة</div>
       </div>
     </AbsoluteFill>
   );
@@ -127,8 +130,8 @@ const Stamp: React.FC<{text: string; delay: number}> = ({text, delay}) => {
 };
 
 /* ---------- Mistake card (full-screen motion design) ---------- */
-const MistakeCard: React.FC<{n: number; title: string; sub?: string; children: React.ReactNode; stamp: string; stampAt: number}> =
-({n, title, sub, children, stamp, stampAt}) => {
+const MistakeCard: React.FC<{n: number; title: string; sub?: string; children: React.ReactNode; stamp: string; stampAt: number; titleDir?: 'rtl' | 'ltr'}> =
+({n, title, sub, children, stamp, stampAt, titleDir = 'rtl'}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const a = pop(f, fps);
@@ -141,7 +144,7 @@ const MistakeCard: React.FC<{n: number; title: string; sub?: string; children: R
         <div style={{fontFamily: AR, fontWeight: 800, fontSize: 40, color: C.gold, letterSpacing: 2}}>الغلطة</div>
       </div>
       <div style={{position: 'absolute', top: 460, width: 980, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18}}>
-        <div style={{textAlign: 'center', fontFamily: TITLE, fontWeight: 700, fontSize: 84, lineHeight: 1.35, color: C.ink,
+        <div style={{direction: titleDir, textAlign: 'center', fontFamily: TITLE, fontWeight: 700, fontSize: 84, lineHeight: 1.35, color: C.ink,
           opacity: t, transform: `translateY(${(1 - t) * 40}px)`}}>{title}</div>
         {sub && <div style={{fontFamily: AR, fontWeight: 800, fontSize: 44, color: '#fff', background: C.gold, borderRadius: 999,
           padding: '2px 30px 10px', opacity: pop(f, fps, 10)}}>{sub}</div>}
@@ -181,7 +184,7 @@ const M2: React.FC = () => {
   const items = [<Lipstick key="a" />, <Necklace key="b" />, <Earring key="c" />, <Palette key="d" />, <Earring key="e" />, <Necklace key="f" />];
   const pos = [[-300, -200], [0, -260], [300, -190], [-280, 160], [40, 120], [300, 190]];
   return (
-    <MistakeCard n={2} title="ميكاب و أكسسوارات أوفر" sub="كل شي بزايد" stamp="OVER" stampAt={70}>
+    <MistakeCard n={2} title="makeup & accessoires over" titleDir="ltr" sub="كل شي بزايد" stamp="OVER" stampAt={70}>
       {items.map((it, i) => {
         const p = pop(f, fps, 8 + i * 7);
         const wob = Math.sin((f + i * 10) / 6) * 4;
@@ -199,7 +202,7 @@ const M3: React.FC = () => {
   const {fps} = useVideoConfig();
   const a = pop(f, fps, 6), b = pop(f, fps, 14);
   return (
-    <MistakeCard n={3} title="لبسة كاجوال أكثر من اللازم" sub="العرس موش خرجة عادية" stamp="لا" stampAt={36}>
+    <MistakeCard n={3} title="لبسة casual أكثر من اللازم" sub="العرس موش خرجة عادية" stamp="لا" stampAt={36}>
       <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10}}>
         <div style={{transform: `scale(${a}) rotate(${(1 - a) * 20}deg)`}}><Tshirt /></div>
         <div style={{transform: `translateX(${(1 - b) * -400}px)`}}><Sneaker /></div>
@@ -243,11 +246,14 @@ const Outro: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const a = pop(f, fps);
+  const b = pop(f, fps, 10);
   return (
-    <AbsoluteFill style={{alignItems: 'center', direction: 'rtl'}}>
-      <div style={{position: 'absolute', bottom: 1920 - 600, display: 'flex', alignItems: 'center', gap: 20, background: C.red,
-        borderRadius: 999, padding: '4px 70px 18px', transform: `scale(${a})`, boxShadow: '0 14px 40px rgba(0,0,0,.25)'}}>
-        <span style={{fontFamily: AR, fontWeight: 800, fontSize: 84, color: '#fff', direction: 'ltr'}}>Follow</span>
+    <AbsoluteFill style={{alignItems: 'center'}}>
+      <div style={{position: 'absolute', bottom: 1920 - 600, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+        <div style={{background: C.red, borderRadius: 999, padding: '4px 70px 18px', transform: `scale(${a})`,
+          boxShadow: '0 14px 40px rgba(0,0,0,.25)', fontFamily: AR, fontWeight: 800, fontSize: 84, color: '#fff'}}>Follow</div>
+        <div style={{fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontWeight: 500, fontSize: 64, color: C.ink,
+          letterSpacing: 1, opacity: b, transform: `translateY(${(1 - b) * 20}px)`, textShadow: '0 2px 12px rgba(251,247,241,.9)'}}>Dress me by Rihem</div>
       </div>
     </AbsoluteFill>
   );
@@ -263,13 +269,13 @@ export const Reel: React.FC = () => (
     <Sequence from={s(4.06)} durationInFrames={VO_IN - s(4.06)}><ThreeMistakes /></Sequence>
     <Sequence from={VO_IN} durationInFrames={VO_OUT - VO_IN}><VoicePanel /></Sequence>
     <Sequence from={VO_OUT + 4} durationInFrames={s(18.98) - VO_OUT - 4}>
-      <Caption small="هكّا تعطي انطباع" big="إنّك موش مهتمّة" accent={C.red} icon="cross" y={670} />
+      <Caption small="هكّا تعطي انطباع" big="إنّك موش intéressée" accent={C.red} icon="cross" y={670} />
     </Sequence>
     <Sequence from={s(18.98)} durationInFrames={s(22.5) - s(18.98)}>
       <Caption small="الأناقة الحقيقية موش" big="إنّك تخطف الأضواء من العروسة" accent={C.ink} y={540} />
     </Sequence>
     <Sequence from={s(22.5)} durationInFrames={s(27.08) - s(22.5)}>
-      <Caption small="الأناقة الحقيقية هي" big="لبسة تناسب شخصيتك و المورفولوجي متاعك" accent={C.green} icon="check" y={540} />
+      <Caption small="الأناقة الحقيقية هي" big="لبسة تناسب شخصيتك و morphologie متاعك" accent={C.green} icon="check" y={540} />
     </Sequence>
     <Sequence from={s(27.08)}><Outro /></Sequence>
   </AbsoluteFill>
