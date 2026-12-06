@@ -65,7 +65,7 @@ const Caption: React.FC<{small?: string; big: string; accent?: string; icon?: 'c
         }}>
           {icon === 'check' && <CheckIcon size={64} />}
           {icon === 'cross' && <CrossIcon size={64} />}
-          <span>{big}</span>
+          <span style={{whiteSpace: 'pre-line'}}>{big}</span>
         </div>
       </div>
     </AbsoluteFill>
@@ -163,7 +163,7 @@ const M1: React.FC = () => {
   const l = pop(f, fps, 6), r = pop(f, fps, 14), eq = pop(f, fps, 22);
   const label = {fontFamily: AR, fontWeight: 800, fontSize: 46, color: C.ink, marginTop: 10, textAlign: 'center' as const};
   return (
-    <MistakeCard n={1} title="لبسة تشبه لبسة العروسة" sub="الأبيض للعروسة برك" stamp="لا" stampAt={44}>
+    <MistakeCard n={1} title="لبسة تشبه لبسة العروسة" stamp="لا" stampAt={44}>
       <div style={{display: 'flex', alignItems: 'center', gap: 50}}>
         <div style={{transform: `translateY(${(1 - r) * 200}px)`, opacity: r}}><Dress fill="#FFFFFF" /><div style={label}>إنتِ</div></div>
         <div style={{fontFamily: AR, fontWeight: 800, fontSize: 140, color: C.gold, transform: `scale(${eq})`}}>=</div>
@@ -275,7 +275,7 @@ export const Reel: React.FC = () => (
       <Caption small="الأناقة الحقيقية موش" big="إنّك تخطف الأضواء من العروسة" accent={C.ink} y={540} />
     </Sequence>
     <Sequence from={s(22.5)} durationInFrames={s(27.08) - s(22.5)}>
-      <Caption small="الأناقة الحقيقية هي" big="لبسة تناسب شخصيتك و morphologie متاعك" accent={C.green} icon="check" y={540} />
+      <Caption small="الأناقة الحقيقية هي" big={"لبسة تناسب شخصيتك\nو morphologie متاعك"} accent={C.green} icon="check" y={540} />
     </Sequence>
     <Sequence from={s(27.08)}><Outro /></Sequence>
   </AbsoluteFill>
