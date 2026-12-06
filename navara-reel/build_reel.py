@@ -1,4 +1,4 @@
-"""Build the 30 s 9:16 Navara D40 reel for AUTO PAINT.
+"""Build the 40 s 9:16 Navara D40 reel for AUTO PAINT (calm cut: long shots, no zoom on video).
 
 usage: python3 build_reel.py <input_dir> <work_dir> <beat.mp3> <out.mp4>
 input_dir must contain: 1.jpg 2.jpg 3.jpg (paint booth photos),
@@ -67,7 +67,7 @@ def vertical(src, ss, dur, out, extra="", grade=GRADE_OUT):
     """Native 9:16 clip: just upscale, grade."""
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},{grade}"
           + (f",{extra}" if extra else ""))
-    run(["-ss", str(ss), "-t", str(dur), "-i", f"{IN}/{src}", "-vf", vf,
+    run(["-ss", str(ss), "-i", f"{IN}/{src}", "-vf", vf, "-frames:v", str(round(dur * FPS)),
          "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
 
 def detail(src, ss, beats, out, z0=1.0, z1=1.25, flash=False, glitch=False, extra=""):
@@ -90,61 +90,67 @@ def detail(src, ss, beats, out, z0=1.0, z1=1.25, flash=False, glitch=False, extr
     run(["-ss", str(ss), "-i", f"{IN}/{src}", "-vf", vf, "-frames:v", str(n),
          "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
 
+def photo_fit(src, dur, out, extra=""):
+    """Whole photo (no tight crop) on a blurred copy of itself, with a very slow push-in."""
+    n = round(dur * FPS)
+    fc = (f"[0:v]split[a][b];"
+          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},gblur=sigma=40,eq=brightness=-0.2[bg];"
+          f"[b]scale={W*3}:-2,zoompan=z='1+0.04*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+          f":d={n}:s={W}x{round(W*4/3)}:fps={FPS}[fg];"
+          f"[bg][fg]overlay=0:(H-h)/2,{GRADE_BOOTH}" + (f",{extra}" if extra else "") + "[v]")
+    run(["-loop", "1", "-i", f"{IN}/{src}", "-filter_complex", fc, "-map", "[v]", "-frames:v", str(n),
+         "-r", str(FPS), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
+
 segs = []
 def seg(name): segs.append(name); return name
+BAR = 4 * B
 
-# 0.00-2.67  intro title
-photo("1.jpg", 4*B, seg("s01.mp4"), z0=1.15, z1=1.05,
-      extra="eq=brightness=-0.22," + text("NISSAN", 700, 150, 0.1, pop=True) + ","
-            + text("NAVARA D40", 870, 130, 0.45, color=RED, pop=True) + ","
-            + text("by AUTO PAINT", 1060, 56, 1.0, font=FONT2))
-# 2.67-5.33  booth walk-around clip
-vertical("v4s.mp4", 0.0, 4*B, seg("s02.mp4"), grade=GRADE_BOOTH, extra=label("DANS LA CABINE"))
-# 5.33-8.00  booth clip, slowed + interpolated
+# ---------------- AVANT: in the paint booth (0 - 18.67 s) ----------------
+# 0.00-5.33  title over the booth walk-around (second half)
+vertical("v4s.mp4", 5.0, 2*BAR, seg("s01.mp4"), grade=GRADE_BOOTH,
+         extra="eq=brightness=-0.2," + text("NISSAN", 700, 150, 0.2, pop=True) + ","
+               + text("NAVARA D40", 870, 130, 0.7, color=RED, pop=True) + ","
+               + text("by AUTO PAINT", 1060, 56, 1.4, font=FONT2) + ",fade=t=in:st=0:d=0.5")
+# 5.33-10.67  walk-around from the start
+vertical("v4s.mp4", 0.0, 2*BAR, seg("s02.mp4"), grade=GRADE_BOOTH, extra=label("DANS LA CABINE"))
+# 10.67-13.33  short booth clip, slowed down smoothly
 run(["-i", f"{IN}/cabines.mp4", "-vf",
      f"minterpolate=fps=80:mi_mode=mci,setpts=PTS*2.6667,fps={FPS},"
      f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},{GRADE_BOOTH}",
-     "-t", str(4*B), "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{seg('s03.mp4')}"])
-# 8.00-9.33  hood close-up (clip) / 9.33-10.67 wheel close-up (cuts on the beat)
-vertical("v4s.mp4", 3.4, 2*B, seg("s04.mp4"), grade=GRADE_BOOTH)
-photo("3.jpg", 2*B, seg("s05.mp4"), crop=(540, 580, 394, 700), z0=1.0, z1=1.12)
-# 10.67-13.33  full truck in booth
-photo("3.jpg", 4*B, seg("s06.mp4"), z0=1.12, z1=1.0, extra=label("PEINTURE TERMINÉE"))
-# 13.33-16.00  build-up: fast zoom, fade to black, tease text
-photo("2.jpg", 4*B, seg("s07.mp4"), z0=1.0, z1=1.4,
-      extra=f"fade=t=out:st={4*B-0.9}:d=0.75," + text("LE RÉSULTAT...", 880, 110, 0.6))
-# ---- APRÈS: 21 beats of details, every clip zooms in or out, punch on each beat ----
-# 16.00-18.67  DROP: white flash, truck rolling out under the AUTO PAINT sign
-detail("v5c.mp4", 0.0, 4, seg("s08.mp4"), 1.3, 1.0, flash=True, extra=label("RÉSULTAT FINAL", 0.0, y=1500))  # keep the real shop sign visible
-# 18.67-20.00  red calipers: zoom in, then zoom out
-detail("v5c.mp4", 19.6, 1, seg("s09.mp4"), 1.0, 1.35)
-detail("v5c.mp4", 20.6, 1, seg("s10.mp4"), 1.35, 1.0, glitch=True)
-# 20.00-21.33  low front 3/4
-detail("v5c.mp4", 6.0, 2, seg("s11.mp4"), 1.0, 1.25)
-# 21.33-22.67  orbit
-detail("v3c.mp4", 9.0, 2, seg("s12.mp4"), 1.25, 1.0, glitch=True, extra=label("NAVARA D40", 0.0))
-# 22.67-24.00  grille + lights, two quick zoom-ins
-detail("v5c.mp4", 4.0, 1, seg("s13.mp4"), 1.0, 1.45)
-detail("v5c.mp4", 50.5, 1, seg("s14.mp4"), 1.0, 1.35)
-# 24.00-25.33  snorkel / side
-detail("v5c.mp4", 14.0, 2, seg("s15.mp4"), 1.3, 1.0)
-# 25.33-26.67  tail light, rear
-detail("v5c.mp4", 37.0, 1, seg("s16.mp4"), 1.0, 1.4)
-detail("v5c.mp4", 33.0, 1, seg("s17.mp4"), 1.35, 1.0, glitch=True)
-# 26.67-28.00  front 3/4, lights on
-detail("v5c.mp4", 48.5, 2, seg("s18.mp4"), 1.0, 1.3)
-# 28.00-30.00  end card
-detail("v3c.mp4", 0.5, 3, seg("s19.mp4"), 1.0, 1.15, flash=True,
+     "-frames:v", str(round(BAR * FPS)), "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16",
+     f"{WORK}/{seg('s03.mp4')}"])
+# 13.33-16.00  whole truck in the booth
+photo_fit("3.jpg", BAR, seg("s04.mp4"), extra=label("PEINTURE TERMINÉE"))
+# 16.00-18.67  tease, fade to black
+photo_fit("2.jpg", BAR, seg("s05.mp4"),
+          extra=f"fade=t=out:st={BAR-0.9}:d=0.75," + text("LE RÉSULTAT...", 1600, 100, 0.5))
+
+# ---------------- APRÈS: drop at 18.67 s, long shots ----------------
+# 18.67-22.67  truck rolls out under the AUTO PAINT sign
+vertical("v5c.mp4", 0.0, 6*B, seg("s06.mp4"),
+         extra="fade=t=in:st=0:d=0.25:color=white," + label("RÉSULTAT FINAL", 0.3, y=1500))
+# 22.67-25.33  wheel with the red calipers
+vertical("v5c.mp4", 18.5, BAR, seg("s07.mp4"))
+# 25.33-29.33  orbit around the front
+vertical("v3c.mp4", 7.5, 6*B, seg("s08.mp4"), extra=label("NAVARA D40", 0.3))
+# 29.33-32.00  side + snorkel outside
+vertical("v5c.mp4", 26.0, BAR, seg("s09.mp4"))
+# 32.00-34.67  rear
+vertical("v5c.mp4", 33.0, BAR, seg("s10.mp4"))
+# 34.67-37.33  front corner to the lights
+vertical("v5c.mp4", 47.6, BAR, seg("s11.mp4"))
+# 37.33-40.00  end card
+vertical("v3c.mp4", 0.5, BAR, seg("s12.mp4"),
          extra="eq=brightness=-0.25,drawbox=x=0:y=1450:w=iw:h=190:color=black@0.9:t=fill,"
                "drawbox=x=0:y=1458:w=iw:h=174:color=" + RED + ":t=fill,"
-               + text("AUTO PAINT", 1480, 130, 0.0, pop=True)
-               + "," + text("NISSAN NAVARA D40", 1675, 60, 0.3, font=FONT2)
-               + ",fade=t=out:st=1.5:d=0.5")
+               + text("AUTO PAINT", 1480, 130, 0.2, pop=True)
+               + "," + text("NISSAN NAVARA D40", 1675, 60, 0.6, font=FONT2)
+               + f",fade=t=out:st={BAR-0.8}:d=0.8")
 
 with open(f"{WORK}/list.txt", "w") as f:
     f.writelines(f"file '{s}'\n" for s in segs)
 run(["-f", "concat", "-safe", "0", "-i", f"{WORK}/list.txt", "-i", BEAT,
      "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-crf", "18", "-preset", "slow",
      "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
-     "-t", "30", "-movflags", "+faststart", OUT])
+     "-t", "40", "-movflags", "+faststart", OUT])
 print("done:", OUT)

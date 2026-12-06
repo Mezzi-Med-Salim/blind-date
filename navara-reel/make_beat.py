@@ -1,6 +1,6 @@
 """Original hip-hop beat (90 BPM, ~30 s) for the Navara D40 before/after reel.
 Everything is synthesized here: no samples, no copyright.
-Structure: intro (keys) -> 'avant' (light drums) -> stop + riser -> DROP at ~13.3 s ('après') -> outro fade.
+Structure: intro (keys) -> 'avant' (light drums) -> stop + riser -> DROP at 18.67 s ('après') -> outro fade.
 """
 import numpy as np, wave, sys
 
@@ -8,8 +8,9 @@ SR = 44100
 BPM = 90
 BEAT = 60 / BPM            # 0.667 s
 BAR = 4 * BEAT             # 2.667 s
-BARS = 12
-DUR = 30.0
+BARS = 15
+DUR = 40.0
+STOP, DROP = 6, 7           # bar of the stop/riser, first bar of the drop
 N = int(SR * BARS * BAR)
 rng = np.random.default_rng(7)
 
@@ -90,18 +91,18 @@ for b in range(BARS):
     t0 = b * BAR
     c = b % 4
     keys_gain = 0.6 if b < 2 else 1.0
-    if b != 5:
+    if b != STOP:
         add(keys(CHORDS[c], BAR), t0, keys_gain)
         add(keys([x * 2 for x in CHORDS[c][1:]], BEAT * 1.5), t0 + 2.5 * BEAT, 0.5)
 
-    if 2 <= b <= 4:                                  # 'avant' section: light groove
+    if 2 <= b < STOP:                                  # 'avant' section: light groove
         add(K, t0); add(K, t0 + 2.5 * BEAT, 0.8)
         add(S, t0 + BEAT, 0.6); add(S, t0 + 3 * BEAT, 0.6)
         for i in range(8): add(H, t0 + i * BEAT / 2, 0.6)
-    elif b == 5:                                     # stop + riser before the reveal
+    elif b == STOP:                                     # stop + riser before the reveal
         add(K, t0); add(S, t0 + BEAT)
         add(riser(BAR - BEAT), t0 + BEAT)
-    elif b >= 6:                                     # 'après' DROP: full beat + 808
+    elif b >= DROP:                                     # 'après' DROP: full beat + 808
         add(sub808(ROOTS[c], BAR * 0.95), t0)
         add(K, t0); add(K, t0 + 1.75 * BEAT, 0.7); add(K, t0 + 2.5 * BEAT, 0.9)
         add(S, t0 + BEAT); add(S, t0 + 3 * BEAT)
@@ -126,4 +127,4 @@ out = sys.argv[1] if len(sys.argv) > 1 else "beat.wav"
 with wave.open(out, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((st * 32767).astype("<i2").tobytes())
-print(f"wrote {out}: {DUR}s, drop at {6 * BAR:.2f}s")
+print(f"wrote {out}: {DUR}s, drop at {DROP * BAR:.2f}s")
