@@ -3,7 +3,8 @@
 usage: python3 build_reel.py <input_dir> <work_dir> <beat.mp3> <out.mp4>
 input_dir must contain: 1.jpg 2.jpg 3.jpg (paint booth photos),
 cabine.mp4 (short booth clip), final.mp4 (finished truck, landscape),
-v3.mp4 (finished truck, vertical orbit), v4.mp4 (booth walk-around, vertical).
+v3.mp4 (finished truck, vertical orbit), v4.mp4 (booth walk-around, vertical),
+v5.mp4 (finished truck at the shop + outside details, vertical).
 """
 import subprocess, sys, os
 
@@ -13,7 +14,7 @@ W, H, FPS = 1080, 1920, 30
 B = 60 / 90                     # one beat at 90 BPM
 FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 FONT2 = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-ORANGE = "0xFF8A00"
+RED = "0xE10600"        # AUTO PAINT brand: red / black / white
 GRADE_BOOTH = "eq=contrast=1.12:saturation=1.15:gamma=0.95,unsharp=5:5:0.8"
 GRADE_OUT = "eq=contrast=1.08:saturation=1.12,unsharp=5:5:0.6"
 
@@ -30,10 +31,12 @@ def text(txt, y, size, start=0.0, color="white", font=FONT, fade=0.25, end=None,
     return (f"drawtext=fontfile={font}:text='{txt}':fontsize='{fs}':fontcolor={color}"
             f":x=(w-text_w)/2:y={y}:alpha='{a}':shadowcolor=black@0.7:shadowx=4:shadowy=4")
 
-def label(txt, start=0.15):
-    """Orange pill label near the top."""
-    return (f"drawbox=x=0:y=170:w=iw:h=130:color=black@0.45:t=fill:enable='gte(t,{start})',"
-            + text(txt, 200, 72, start, color=ORANGE, pop=True))
+def label(txt, start=0.15, y=170):
+    """Brand label near the top: red band, white text, black edge."""
+    on = f"enable='gte(t,{start})'"
+    return (f"drawbox=x=0:y={y-6}:w=iw:h=142:color=black@0.85:t=fill:{on},"
+            f"drawbox=x=0:y={y}:w=iw:h=130:color={RED}@0.95:t=fill:{on},"
+            + text(txt, y + 30, 72, start, pop=True))
 
 def photo(src, dur, out, crop=None, z0=1.0, z1=1.08, extra=""):
     """Ken Burns on a still. crop = (x, y, w, h) in source pixels, 9:16-ish."""
@@ -63,13 +66,31 @@ def vertical(src, ss, dur, out, extra="", grade=GRADE_OUT):
     run(["-ss", str(ss), "-t", str(dur), "-i", f"{IN}/{src}", "-vf", vf,
          "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
 
+def detail(src, ss, beats, out, z0=1.0, z1=1.25, flash=False, glitch=False, extra=""):
+    """Vertical clip with a smooth zoom in/out (z0 -> z1), a zoom 'punch' on every beat,
+    a camera shake on the first frames, and optional white flash / RGB glitch on the cut."""
+    dur = beats * B
+    n = round(dur * FPS)
+    bf = round(B * FPS)                                   # frames per beat (20)
+    z = f"({z0}+({z1}-{z0})*on/{n})*(1+0.05*exp(-mod(on,{bf})/3))"
+    shake = "if(lt(on,6),28*sin(on*2.7),0)"
+    fx = []
+    if flash: fx.append("fade=t=in:st=0:d=0.15:color=white")
+    if glitch: fx.append("rgbashift=rh=-18:bh=18:enable='lt(t,0.2)'")
+    if extra: fx.append(extra)
+    vf = (f"fps={FPS},scale={W*2}:{H*2}:force_original_aspect_ratio=increase,crop={W*2}:{H*2},"
+          f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{shake}':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},"
+          f"{GRADE_OUT}" + "".join("," + f for f in fx))
+    run(["-ss", str(ss), "-i", f"{IN}/{src}", "-vf", vf, "-frames:v", str(n),
+         "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
+
 segs = []
 def seg(name): segs.append(name); return name
 
 # 0.00-2.67  intro title
 photo("1.jpg", 4*B, seg("s01.mp4"), z0=1.15, z1=1.05,
       extra="eq=brightness=-0.22," + text("NISSAN", 700, 150, 0.1, pop=True) + ","
-            + text("NAVARA D40", 870, 130, 0.45, color=ORANGE, pop=True) + ","
+            + text("NAVARA D40", 870, 130, 0.45, color=RED, pop=True) + ","
             + text("by AUTO PAINT", 1060, 56, 1.0, font=FONT2))
 # 2.67-5.33  booth walk-around clip
 vertical("v4.mp4", 0.0, 4*B, seg("s02.mp4"), grade=GRADE_BOOTH, extra=label("DANS LA CABINE"))
@@ -86,20 +107,33 @@ photo("3.jpg", 4*B, seg("s06.mp4"), z0=1.12, z1=1.0, extra=label("PEINTURE TERMI
 # 13.33-16.00  build-up: fast zoom, fade to black, tease text
 photo("2.jpg", 4*B, seg("s07.mp4"), z0=1.0, z1=1.4,
       extra=f"fade=t=out:st={4*B-0.9}:d=0.75," + text("LE RÉSULTAT...", 880, 110, 0.6))
-# 16.00-18.67  DROP: white flash + straight front (vertical clip)
-vertical("v3.mp4", 0.5, 4*B, seg("s08.mp4"),
-         extra="fade=t=in:st=0:d=0.25:color=white," + label("RÉSULTAT FINAL", 0.0))
-# 18.67-21.33  front close-up, lights on
-landscape(12.0, 4*B, seg("s09.mp4"), zoom=True)
-# 21.33-26.67  orbit to 3/4 view
-vertical("v3.mp4", 7.5, 8*B, seg("s10.mp4"), extra=label("NAVARA D40", 0.0))
-# 26.67-28.00  side view
-landscape(0.3, 2*B, seg("s11.mp4"))
+# ---- APRÈS: 21 beats of details, every clip zooms in or out, punch on each beat ----
+# 16.00-18.67  DROP: white flash, truck rolling out under the AUTO PAINT sign
+detail("v5.mp4", 0.0, 4, seg("s08.mp4"), 1.3, 1.0, flash=True, extra=label("RÉSULTAT FINAL", 0.0, y=1500))  # keep the real shop sign visible
+# 18.67-20.00  red calipers: zoom in, then zoom out
+detail("v5.mp4", 19.6, 1, seg("s09.mp4"), 1.0, 1.35, flash=True)
+detail("v5.mp4", 20.6, 1, seg("s10.mp4"), 1.35, 1.0, glitch=True)
+# 20.00-21.33  low front 3/4
+detail("v5.mp4", 6.0, 2, seg("s11.mp4"), 1.0, 1.25)
+# 21.33-22.67  orbit
+detail("v3.mp4", 9.0, 2, seg("s12.mp4"), 1.25, 1.0, glitch=True, extra=label("NAVARA D40", 0.0))
+# 22.67-24.00  grille + lights, two quick zoom-ins
+detail("v5.mp4", 4.0, 1, seg("s13.mp4"), 1.0, 1.45, flash=True)
+detail("v5.mp4", 50.5, 1, seg("s14.mp4"), 1.0, 1.35)
+# 24.00-25.33  snorkel / side
+detail("v5.mp4", 14.0, 2, seg("s15.mp4"), 1.3, 1.0)
+# 25.33-26.67  tail light, rear
+detail("v5.mp4", 37.0, 1, seg("s16.mp4"), 1.0, 1.4, flash=True)
+detail("v5.mp4", 33.0, 1, seg("s17.mp4"), 1.35, 1.0, glitch=True)
+# 26.67-28.00  front 3/4, lights on
+detail("v5.mp4", 48.5, 2, seg("s18.mp4"), 1.0, 1.3)
 # 28.00-30.00  end card
-landscape(14.3, 2.0, seg("s12.mp4"), zoom=True,
-          extra="eq=brightness=-0.25," + text("AUTO PAINT", 1480, 130, 0.0, color=ORANGE, pop=True)
-                + "," + text("NISSAN NAVARA D40", 1640, 60, 0.3, font=FONT2)
-                + ",fade=t=out:st=1.5:d=0.5")
+detail("v3.mp4", 0.5, 3, seg("s19.mp4"), 1.0, 1.15, flash=True,
+         extra="eq=brightness=-0.25,drawbox=x=0:y=1450:w=iw:h=190:color=black@0.9:t=fill,"
+               "drawbox=x=0:y=1458:w=iw:h=174:color=" + RED + ":t=fill,"
+               + text("AUTO PAINT", 1480, 130, 0.0, pop=True)
+               + "," + text("NISSAN NAVARA D40", 1675, 60, 0.3, font=FONT2)
+               + ",fade=t=out:st=1.5:d=0.5")
 
 with open(f"{WORK}/list.txt", "w") as f:
     f.writelines(f"file '{s}'\n" for s in segs)
