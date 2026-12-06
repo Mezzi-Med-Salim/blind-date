@@ -3,7 +3,7 @@
 usage: python3 build_reel.py <input_dir> <work_dir> <beat.mp3> <out.mp4>
 input_dir must contain: 1.jpg 2.jpg 3.jpg (paint booth photos),
 cabine.mp4 (short booth clip), final.mp4 (finished truck, landscape),
-v3.mp4 (finished truck, vertical orbit).
+v3.mp4 (finished truck, vertical orbit), v4.mp4 (booth walk-around, vertical).
 """
 import subprocess, sys, os
 
@@ -56,9 +56,9 @@ def landscape(ss, dur, out, zoom=False, extra=""):
     run(["-ss", str(ss), "-t", str(dur), "-i", f"{IN}/final.mp4", "-filter_complex", fc,
          "-map", "[v]", "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
 
-def vertical(src, ss, dur, out, extra=""):
+def vertical(src, ss, dur, out, extra="", grade=GRADE_OUT):
     """Native 9:16 clip: just upscale, grade."""
-    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},{GRADE_OUT}"
+    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},{grade}"
           + (f",{extra}" if extra else ""))
     run(["-ss", str(ss), "-t", str(dur), "-i", f"{IN}/{src}", "-vf", vf,
          "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{out}"])
@@ -71,20 +71,20 @@ photo("1.jpg", 4*B, seg("s01.mp4"), z0=1.15, z1=1.05,
       extra="eq=brightness=-0.22," + text("NISSAN", 700, 150, 0.1, pop=True) + ","
             + text("NAVARA D40", 870, 130, 0.45, color=ORANGE, pop=True) + ","
             + text("by AUTO PAINT", 1060, 56, 1.0, font=FONT2))
-# 2.67-5.33  booth photo
-photo("2.jpg", 4*B, seg("s02.mp4"), extra=label("DANS LA CABINE"))
+# 2.67-5.33  booth walk-around clip
+vertical("v4.mp4", 0.0, 4*B, seg("s02.mp4"), grade=GRADE_BOOTH, extra=label("DANS LA CABINE"))
 # 5.33-8.00  booth clip, slowed + interpolated
 run(["-i", f"{IN}/cabine.mp4", "-vf",
      f"minterpolate=fps=80:mi_mode=mci,setpts=PTS*2.6667,fps={FPS},"
      f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},{GRADE_BOOTH}",
      "-t", str(4*B), "-an", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", f"{WORK}/{seg('s03.mp4')}"])
-# 8.00-9.33  wheel close-up / 9.33-10.67 fender close-up (cuts on the beat)
-photo("3.jpg", 2*B, seg("s04.mp4"), crop=(540, 580, 394, 700), z0=1.0, z1=1.12)
-photo("2.jpg", 2*B, seg("s05.mp4"), crop=(430, 480, 562, 1000), z0=1.12, z1=1.0)
+# 8.00-9.33  hood close-up (clip) / 9.33-10.67 wheel close-up (cuts on the beat)
+vertical("v4.mp4", 3.4, 2*B, seg("s04.mp4"), grade=GRADE_BOOTH)
+photo("3.jpg", 2*B, seg("s05.mp4"), crop=(540, 580, 394, 700), z0=1.0, z1=1.12)
 # 10.67-13.33  full truck in booth
 photo("3.jpg", 4*B, seg("s06.mp4"), z0=1.12, z1=1.0, extra=label("PEINTURE TERMINÉE"))
 # 13.33-16.00  build-up: fast zoom, fade to black, tease text
-photo("1.jpg", 4*B, seg("s07.mp4"), z0=1.0, z1=1.4,
+photo("2.jpg", 4*B, seg("s07.mp4"), z0=1.0, z1=1.4,
       extra=f"fade=t=out:st={4*B-0.9}:d=0.75," + text("LE RÉSULTAT...", 880, 110, 0.6))
 # 16.00-18.67  DROP: white flash + straight front (vertical clip)
 vertical("v3.mp4", 0.5, 4*B, seg("s08.mp4"),
