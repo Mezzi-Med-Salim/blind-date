@@ -259,9 +259,28 @@ const Outro: React.FC = () => {
   );
 };
 
+/* ---------- SFX ---------- */
+const SFX: [number, string, number][] = [
+  [6, 'pop', 0.35], [122, 'pop', 0.4], [132, 'tick', 0.3], [138, 'tick', 0.3], [144, 'tick', 0.3],
+  [206, 'whoosh', 0.3], [218, 'pop', 0.3], [226, 'pop', 0.3], [256, 'stamp', 0.6],
+  [283, 'swish', 0.3], [293, 'pop', 0.25], [300, 'pop', 0.25], [307, 'pop', 0.25], [314, 'pop', 0.25], [321, 'pop', 0.25], [328, 'pop', 0.25], [355, 'stamp', 0.6],
+  [411, 'swish', 0.3], [419, 'pop', 0.3], [427, 'pop', 0.3], [449, 'stamp', 0.6],
+  [462, 'whoosh', 0.3], [478, 'pop', 0.35], [569, 'pop', 0.35], [675, 'pop', 0.35], [812, 'ding', 0.25],
+];
+const SfxTrack: React.FC = () => (
+  <>
+    {SFX.map(([f, name, vol], i) => (
+      <Sequence key={i} from={f} durationInFrames={36}>
+        <Audio src={staticFile(`sfx/${name}.wav`)} volume={vol} />
+      </Sequence>
+    ))}
+  </>
+);
+
 export const Reel: React.FC = () => (
   <AbsoluteFill style={{background: '#000'}}>
     <Audio src={staticFile('src.mp4')} />
+    <SfxTrack />
     <TalkingHead />
     <Sequence from={s(0.2)} durationInFrames={s(4.06) - s(0.2)}>
       <Caption small="إذا لبست هكا في العرس..." big="الناس الكل باش تتفكّر الغلطة" y={505} />
