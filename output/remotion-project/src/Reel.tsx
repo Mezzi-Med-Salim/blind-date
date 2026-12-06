@@ -39,14 +39,14 @@ const TalkingHead: React.FC = () => {
 
 /* ---------- Caption block on top of talking head ---------- */
 const Caption: React.FC<{small?: string; big: string; accent?: string; icon?: 'check' | 'cross' | 'none'; y?: number}> =
-({small, big, accent = C.ink, icon = 'none', y = 1300}) => {
+({small, big, accent = C.ink, icon = 'none', y = 520}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const a = pop(f, fps);
   const b = pop(f, fps, 5);
   return (
     <AbsoluteFill style={{direction: 'rtl', alignItems: 'center'}}>
-      <div style={{position: 'absolute', top: y, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+      <div style={{position: 'absolute', bottom: 1920 - y, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
         {small && (
           <div style={{
             fontFamily: AR, fontWeight: 500, fontSize: 44, color: C.ink, background: C.paper,
@@ -84,11 +84,11 @@ const ThreeMistakes: React.FC = () => {
   const dots = [0, 1, 2];
   return (
     <AbsoluteFill style={{alignItems: 'center', direction: 'rtl'}}>
-      <div style={{position: 'absolute', top: 1180, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16}}>
+      <div style={{position: 'absolute', bottom: 1920 - 590, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 22, background: C.red, color: '#fff', borderRadius: 30,
           padding: '6px 44px 16px', transform: `scale(${0.5 + 0.5 * a}) rotate(${(1 - a) * -6}deg)`, boxShadow: '0 14px 40px rgba(0,0,0,.3)'}}>
-          <span style={{fontFamily: AR, fontWeight: 800, fontSize: 150, lineHeight: 1.1}}>3</span>
-          <span style={{fontFamily: AR, fontWeight: 800, fontSize: 96}}>غلطات</span>
+          <span style={{fontFamily: AR, fontWeight: 800, fontSize: 120, lineHeight: 1.1}}>3</span>
+          <span style={{fontFamily: AR, fontWeight: 800, fontSize: 80}}>غلطات</span>
         </div>
         <div style={{display: 'flex', gap: 18}}>
           {dots.map((i) => {
@@ -97,7 +97,7 @@ const ThreeMistakes: React.FC = () => {
           })}
         </div>
         <div style={{fontFamily: AR, fontWeight: 500, fontSize: 46, color: C.ink, background: C.paper, padding: '6px 28px',
-          borderRadius: 999, opacity: pop(f, fps, 22)}}>ردّي بالك منهم كي تكوني معزومة</div>
+          borderRadius: 999, opacity: pop(f, fps, 22)}}>ردّي بالك منهم كي تكوني حضّارة</div>
       </div>
     </AbsoluteFill>
   );
@@ -245,10 +245,9 @@ const Outro: React.FC = () => {
   const a = pop(f, fps);
   return (
     <AbsoluteFill style={{alignItems: 'center', direction: 'rtl'}}>
-      <div style={{position: 'absolute', top: 1320, display: 'flex', alignItems: 'center', gap: 20, background: C.paper,
-        borderRadius: 999, padding: '10px 46px 20px', transform: `scale(${a})`, boxShadow: '0 14px 40px rgba(0,0,0,.25)'}}>
-        <span style={{fontFamily: AR, fontWeight: 800, fontSize: 64, color: C.ink}}>تابعيني للمزيد</span>
-        <span style={{fontFamily: AR, fontWeight: 800, fontSize: 40, color: '#fff', background: C.red, borderRadius: 999, padding: '0 26px 8px'}}>Follow</span>
+      <div style={{position: 'absolute', bottom: 1920 - 600, display: 'flex', alignItems: 'center', gap: 20, background: C.red,
+        borderRadius: 999, padding: '4px 70px 18px', transform: `scale(${a})`, boxShadow: '0 14px 40px rgba(0,0,0,.25)'}}>
+        <span style={{fontFamily: AR, fontWeight: 800, fontSize: 84, color: '#fff', direction: 'ltr'}}>Follow</span>
       </div>
     </AbsoluteFill>
   );
@@ -259,18 +258,18 @@ export const Reel: React.FC = () => (
     <Audio src={staticFile('src.mp4')} />
     <TalkingHead />
     <Sequence from={s(0.2)} durationInFrames={s(4.06) - s(0.2)}>
-      <Caption small="إذا لبستيها في العرس..." big="الناس الكل باش تتفكّر الغلطة" />
+      <Caption small="إذا لبست هكا في العرس..." big="الناس الكل باش تتفكّر الغلطة" y={505} />
     </Sequence>
     <Sequence from={s(4.06)} durationInFrames={VO_IN - s(4.06)}><ThreeMistakes /></Sequence>
     <Sequence from={VO_IN} durationInFrames={VO_OUT - VO_IN}><VoicePanel /></Sequence>
     <Sequence from={VO_OUT + 4} durationInFrames={s(18.98) - VO_OUT - 4}>
-      <Caption small="هكّا تعطي انطباع" big="إنّك موش مهتمّة" accent={C.red} icon="cross" />
+      <Caption small="هكّا تعطي انطباع" big="إنّك موش مهتمّة" accent={C.red} icon="cross" y={670} />
     </Sequence>
     <Sequence from={s(18.98)} durationInFrames={s(22.5) - s(18.98)}>
-      <Caption small="الأناقة الحقيقية موش" big="إنّك تخطف الأضواء من العروسة" accent={C.ink} />
+      <Caption small="الأناقة الحقيقية موش" big="إنّك تخطف الأضواء من العروسة" accent={C.ink} y={540} />
     </Sequence>
     <Sequence from={s(22.5)} durationInFrames={s(27.08) - s(22.5)}>
-      <Caption small="الأناقة الحقيقية هي" big="لبسة تناسب شخصيتك و المورفولوجي متاعك" accent={C.green} icon="check" />
+      <Caption small="الأناقة الحقيقية هي" big="لبسة تناسب شخصيتك و المورفولوجي متاعك" accent={C.green} icon="check" y={540} />
     </Sequence>
     <Sequence from={s(27.08)}><Outro /></Sequence>
   </AbsoluteFill>
