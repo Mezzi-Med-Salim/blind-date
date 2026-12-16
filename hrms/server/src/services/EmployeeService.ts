@@ -56,7 +56,8 @@ export class EmployeeService {
   async list(query: EmployeeListQuery): Promise<PaginatedResult<HydratedDocument<IEmployee>>> {
     const filter: FilterQuery<IEmployee> = { ...EmployeeService.buildSearchFilter(query.search) };
     if (query.department) filter.department = query.department;
-    if (query.status) filter.status = query.status;
+    if (query.status && query.status !== 'all') filter.status = query.status;
+    else if (!query.status) filter.status = { $ne: 'Terminated' };
     const sortBy = query.sortBy && SORTABLE.includes(query.sortBy) ? query.sortBy : 'joinDate';
     const order: SortOrder = query.sortOrder === 'asc' ? 1 : -1;
     return this.employees.findAll({

@@ -50,7 +50,8 @@ export class EmployeeSchemas {
     ...pagination,
     search: z.string().optional(),
     department: z.string().optional(),
-    status: z.enum(EMPLOYEE_STATUSES).optional(),
+    // Omitted = current employees (excludes Terminated); "all" = everyone.
+    status: z.enum([...EMPLOYEE_STATUSES, 'all']).optional(),
     sortBy: z.string().optional(),
     sortOrder: z.enum(['asc', 'desc']).optional(),
   });

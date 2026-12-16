@@ -65,12 +65,21 @@ describe('EmployeeService', () => {
     await expect(service.delete('missing')).rejects.toBeInstanceOf(NotFoundError);
   });
 
+  it('includes terminated employees only when asked', async () => {
+    const { service, employees } = setup();
+    await service.list({ status: 'all' });
+    expect(employees.findAll.mock.calls[0][0].filter.status).toBeUndefined();
+    await service.list({ status: 'Terminated' });
+    expect(employees.findAll.mock.calls[1][0].filter.status).toBe('Terminated');
+  });
+
   it('builds a token based search filter and whitelists sort fields', async () => {
     const { service, employees } = setup();
     await service.list({ search: 'ada love', department: 'Technology', sortBy: '$where', sortOrder: 'asc' });
     const options = employees.findAll.mock.calls[0][0];
     expect(options.filter.$and).toHaveLength(2);
     expect(options.filter.department).toBe('Technology');
+    expect(options.filter.status).toEqual({ $ne: 'Terminated' });
     expect(options.sort).toEqual({ joinDate: 1, _id: 1 });
   });
 });
