@@ -439,7 +439,7 @@ classDiagram
 | KPI definitions | `attendanceRate` = (present + late) ÷ all records over the last 30 days (configurable). Pass rate = non-Fail results ÷ all results for the exam. Collection rate = Σ paidAmount ÷ Σ amount. |
 | Class names | 42 classes = grades I–X × sections (A–D, plus 2 extra sections). Class-strength chart groups by grade I–X. |
 | Library | Sidebar entry exists per the design; no model was specified, so it renders a "coming soon" page. |
-| Currency | `formatCurrency()` reads `VITE_LOCALE` / `VITE_CURRENCY` → switch ₹/en-IN ↔ TND/fr-TN without code changes. |
+| Currency | Default **TND / fr-TN** (e.g. `1 250,000 DT`, 3 decimals). `formatCurrency()` reads `VITE_LOCALE` / `VITE_CURRENCY`, so another currency needs no code change. |
 | Tests | Unit tests inject **fake repositories** into services (DI makes mocking modules unnecessary). Integration tests use `mongodb-memory-server` + Supertest. |
 
 ---
